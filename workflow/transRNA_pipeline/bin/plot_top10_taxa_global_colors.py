@@ -11,23 +11,13 @@ from datetime import date
 import matplotlib.ticker as mticker
 from matplotlib import gridspec
 
-# No real Helvetica font is installed on this system, so this uses Nimbus
-# Sans -- a metrics-compatible clone, and the same substitution fontconfig
-# itself makes for "Helvetica" at the OS level (`fc-match Helvetica` ->
-# NimbusSans-Regular.otf).
-plt.rcParams["font.family"] = "Nimbus Sans"
-
-# matplotlib's SVG default (svg.fonttype="path") converts every glyph to a
-# vector outline, which is portable but is why Inkscape/Illustrator see
-# shapes instead of editable text. "none" keeps real <text> elements
-# referencing the font by name, at the cost of needing that font installed
-# wherever the SVG is opened -- same convention as plot_report_summary.py.
+# No Helvetica installed -- falls back to Nimbus Sans (metrics-compatible),
+# but svg.fonttype="none" keeps real editable <text> naming "Helvetica".
+plt.rcParams["font.family"] = "Helvetica"
 plt.rcParams["svg.fonttype"] = "none"
-
-# Uniform 5pt text (matches plot_size_distr_v2.py) -- the explicit fontsize=
-# overrides this script used to have (title/rank labels/tick labels/percentage
-# annotations) are removed below rather than left to silently win over this.
 plt.rcParams["font.size"] = 5
+plt.rcParams["axes.titlesize"] = 7
+plt.rcParams["figure.labelsize"] = 7
 
 # ---------- Fixed special colors ----------
 OTHER_COLOR = "#c7c7c7"         # Other
@@ -129,16 +119,8 @@ def read_top10_files(top10_dir):
     return data
 
 def load_kingdom_lookup(path):
-    """Order -> Kingdom, keyed by normalised (lowercased) Order name -- used
-    to annotate Order-rank bars with their Kingdom (e.g. "12.3% (Bacteria)").
-
-    The per-rank top10.tsv files (read_top10_files below) only ever carry
-    Taxonomy+Count for a single rank each, so there's no Order-to-Kingdom
-    link left in them -- that link exists only transiently while the
-    taxonomy parser walks each read's full lineage string. Optional: if path
-    is None or doesn't exist (e.g. no such lookup wired into this run at
-    all), the annotation is simply skipped -- not a required input.
-    """
+    """Order -> Kingdom lookup, used to annotate Order-rank bars (e.g.
+    "12.3% (Bacteria)"). Optional -- returns {} if path is None/missing."""
     if path is None or not os.path.exists(path):
         return {}
     lookup = {}
@@ -152,8 +134,8 @@ def load_kingdom_lookup(path):
     return lookup
 
 def load_samplesheet_groups(path):
-    """Return the distinct group labels from a sample,group,... sample sheet,
-    longest-first so prefix matching below is unambiguous."""
+    """Distinct group labels from a sample,group,... sample sheet, longest
+    first so prefix matching below is unambiguous."""
     groups = set()
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
@@ -161,13 +143,8 @@ def load_samplesheet_groups(path):
     return sorted(groups, key=len, reverse=True)
 
 def simplify_dataset_name(ds_name, known_groups=None):
-    """Recover the group label a top10 filename's leading tokens belong to.
-
-    Filenames are "{group}_{tool}_{rank}_top10.tsv"; ds_name is everything
-    before "_{rank}". known_groups (from the sample sheet) lets this match
-    group labels that themselves contain underscores; without it, fall back
-    to the first underscore-delimited token.
-    """
+    """Recover the group label from a "{group}_{tool}_{rank}_top10.tsv"
+    filename's ds_name ("{group}_{tool}"). Falls back to the first token."""
     if known_groups:
         for g in known_groups:
             if ds_name == g or ds_name.startswith(g + "_"):
@@ -303,24 +280,38 @@ def plot_multi_panel(data, rank_palettes, datasets, ranks, outfile, x_break_poin
     order_kingdom = order_kingdom or {}
     n_rows = len(ranks)
     n_cols = len(datasets)
-    # Per-panel size (3.5x1.75in) matches the uniform 5pt text set above --
-    # the previous 7x3.5in/panel sizing was tuned for the old per-element
-    # fontsize overrides.
-    fig = plt.figure(figsize=(3.5 * n_cols, 1.75 * n_rows))
 
-    # Row heights follow how many bars each rank actually needs (Domain has
-    # as few as 4, Order/Species as many as 10-12) instead of splitting the
-    # figure into equal rows -- equal rows leave Domain/Kingdom half-empty
-    # while Order/Species's labels, crammed into the same space, overlap.
-    max_items_per_rank = []
+    # Natural sizing, not locked to any external reference: fixed width per
+    # column, and each row's height set by its actual item count so dense
+    # ranks (Order/Species) get proportionally more room than sparse ones
+    # (Domain) at a consistent per-item height.
+    COL_W_IN = 3.8  # wide enough for the longest "(Kingdom)" annotation text
+    LABEL_COL_W_IN = 0.18  # dedicated gutter column for the rotated rank labels
+    ITEM_H_IN = 0.16
+    ROW_BASE_IN = 0.35
+
+    items_per_rank = []
     for rank in ranks:
-        counts = [len(data[ds][rank]) for ds in datasets
-                  if data.get(ds, {}).get(rank) is not None and not data[ds][rank].empty]
-        max_items_per_rank.append(max(counts) if counts else 1)
-    outer_gs = gridspec.GridSpec(n_rows, n_cols, figure=fig, height_ratios=max_items_per_rank)
-    axes = [[fig.add_subplot(outer_gs[i, j]) for j in range(n_cols)] for i in range(n_rows)]
+        max_items = 1
+        for ds in datasets:
+            df = data.get(ds, {}).get(rank)
+            if df is not None and not df.empty:
+                max_items = max(max_items, len(df))
+        items_per_rank.append(max_items)
+    row_heights_in = [ROW_BASE_IN + ITEM_H_IN * n for n in items_per_rank]
+
+    fig = plt.figure(figsize=(LABEL_COL_W_IN + COL_W_IN * n_cols, sum(row_heights_in)))
+    outer_gs = gridspec.GridSpec(
+        n_rows, n_cols + 1, figure=fig, height_ratios=row_heights_in,
+        width_ratios=[LABEL_COL_W_IN] + [COL_W_IN] * n_cols,
+    )
+    axes = [[fig.add_subplot(outer_gs[i, j + 1]) for j in range(n_cols)] for i in range(n_rows)]
 
     for i, rank in enumerate(ranks):
+        label_ax = fig.add_subplot(outer_gs[i, 0])
+        label_ax.axis('off')
+        label_ax.text(0.5, 0.5, rank, rotation=90, ha='center', va='center', transform=label_ax.transAxes)
+
         palette = rank_palettes.get(rank, {})
         for j, dataset in enumerate(datasets):
             placeholder_ax = axes[i][j]
@@ -380,13 +371,12 @@ def plot_multi_panel(data, rank_palettes, datasets, ranks, outfile, x_break_poin
             ax2.tick_params(axis='y', which='both', left=False, right=False, labelleft=False)
 
             ax1.grid(False); ax2.grid(False)
+            ax1.set_xticks([0, int(x_break_point)])  # integer ticks, matching the reference SVG
             ax2.xaxis.set_major_locator(mticker.MaxNLocator(integer=True, nbins=5, prune='lower'))
 
             ax1.set_yticks(range(len(df)))
             ax1.set_yticklabels(df["Display"])
             ax1.tick_params(axis='y', length=0)
-
-            # (do not set per-axes ylabel)
 
             if i == 0:
                 ax1.set_title(dataset, x=2.5, y=1.05)
@@ -394,23 +384,10 @@ def plot_multi_panel(data, rank_palettes, datasets, ranks, outfile, x_break_poin
                 ax1.set_xlabel(" ")
                 ax2.set_xlabel(" ")
 
-    # Draw one VERTICAL rank label per row at a fixed left x, centered vertically
-    fig.canvas.draw()
-    left_x = 0.03  # figure coordinates
-    for i, rank in enumerate(ranks):
-        pos = axes[i][0].get_position()
-        y_center = pos.y0 + pos.height / 2.0
-        # rotation=90 to keep the original vertical look
-        fig.text(left_x, y_center, rank, va='center', ha='center', rotation=90)
+    fig.tight_layout(h_pad=1.2, w_pad=6.0)
 
-    fig.supxlabel("Percentage (%)", y=0.03)
-    # leave room on the left for vertical row titles
-    plt.tight_layout(rect=[0.085, 0.05, 1, 0.97])
-    # outfile is a base path with no extension -- write both real, editable
-    # vector formats (svg.fonttype="none" above keeps SVG text as live
-    # <text>, not outlined paths; PDF is matplotlib-native, no extra step).
-    plt.savefig(f"{outfile}.svg", dpi=300)
-    plt.savefig(f"{outfile}.pdf", dpi=300)
+    plt.savefig(f"{outfile}.svg", dpi=300, bbox_inches="tight")
+    plt.savefig(f"{outfile}.pdf", dpi=300, bbox_inches="tight")
     plt.close()
 
 # ------------------ Main ------------------
