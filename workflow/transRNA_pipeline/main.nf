@@ -275,7 +275,7 @@ process BBSPLIT_MAGS {
         basename=${meta.id}_bbsplit_mags_%.fq \
         outu1=${meta.id}_bbsplit_mags_unmatched_1.fq outu2=${meta.id}_bbsplit_mags_unmatched_2.fq \
         refstats=${meta.id}_mags_refstats.txt \
-        ${params.bbsplit_extra_args}
+        ${params.bbsplit_mags_extra_args}
     """
 }
 

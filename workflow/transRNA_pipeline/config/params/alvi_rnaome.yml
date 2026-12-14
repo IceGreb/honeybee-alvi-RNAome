@@ -130,6 +130,8 @@ star_extra_args: >-
 # test) -- varroa_genome_fasta deliberately left out here since that
 # combination hasn't been run/validated together yet.
 bbsplit_extra_args: "minid=0.93 k=15 maxindel=200k ambig2=split"
+# from the methods, to be confirmed (used only if skip_bbsplit_mags=false)
+bbsplit_mags_extra_args: "minid=1.0 k=12 maxindel=200k ambiguous=best"
 
 # ── KRAKEN2 / BLASTN — not applicable to this project ───────────────────────
 # The real KRAKEN2/BLASTN search processes (and kraken2_db/blast_nt_db,

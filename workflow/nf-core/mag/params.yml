@@ -1,0 +1,14 @@
+# nf-core/mag 3.3.1. TEMPLATE from the methods: replace with pipeline_info/params_*.json
+input: "<samplesheet.csv>"
+outdir: "<outdir>"
+coassemble_group: true
+skip_spades: true
+skip_spadeshybrid: true
+skip_clipping: true          # reads are trimmed and normalised upstream (TODO confirm)
+megahit_options: "--presets meta-sensitive"
+min_contig_size: 200         # TODO confirm: minimum length set here or in MEGAHIT
+binning_map_mode: "all"
+gtdb_db: "<GTDB release220>"
+run_virus_identification: true
+genomad_db: "<geNomad db>"
+checkm2_db: "<CheckM2 db>"   # TODO confirm binqc_tool, BUSCO and CheckM2 settings

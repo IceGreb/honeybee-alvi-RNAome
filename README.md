@@ -141,6 +141,12 @@ section for the sample sheet format.
   yet populated. Each individual workflow keeps its own config alongside itself instead — e.g.
   the transRNA pipeline's conda env specs are in `workflow/transRNA_pipeline/config/envs/`.
 
+## Scripts still being added
+
+Some steps are present as templates rebuilt from the methods, or as placeholders. Each folder's
+README gives the status of its files: `workflow/preprocessing/`, `workflow/nf-core/`,
+`workflow/mag_reference/`, `workflow/taxonomy_search/` and `downstream_analysis/`.
+
 ## Some useful intermediate files
 
 Several large output directories are not included in this repository but are available through
