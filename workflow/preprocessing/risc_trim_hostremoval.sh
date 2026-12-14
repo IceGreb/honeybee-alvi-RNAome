@@ -21,6 +21,5 @@ STAR --runThreadN "$THREADS" --genomeDir "$STAR_INDEX" \
     --alignSJDBoverhangMin 3 --alignTranscriptsPerReadNmax 100000 \
     --outReadsUnmapped Fastx --outFileNamePrefix "${SAMPLE}_"
 
-bbsplit.sh in="${SAMPLE}_Unmapped.out.mate1" ref="$BEE_FASTA,$VIRAL_FASTA,$HUMAN_FASTA" \
-    outu="${SAMPLE}.clean.fq" refstats="${SAMPLE}.refstats.txt" \
-    minid=0.93 k=15 maxindel=200k ambig2=split
+export SAMPLE BEE_FASTA HUMAN_FASTA VIRAL_FASTA
+R1="${SAMPLE}_Unmapped.out.mate1" R2="" bash "$(dirname "$0")/bbsplit_host_viral.sh"
