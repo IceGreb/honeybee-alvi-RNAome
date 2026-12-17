@@ -1,0 +1,35 @@
+# Copy to config.yml (gitignored) and fill in. Never commit real paths.
+# Relative file paths are read from <data_root>/<run dir>/; absolute paths are used as they are.
+
+data_root: <path to transmissible_RNAome/out>
+
+default_run: top_hit
+
+datasets:
+  RJ:
+    label: "RJ"
+    samples: [RJ1, RJ2, RJ3]
+  ST:
+    label: "SLT"
+    samples: [T1GMN, T4GMN, TA1, TB1, TC1, TD1]
+
+runs:
+  top_hit:
+    label: "Top-hit BLAST rule (current)"
+    dir: ALL_DELIVERABLES_04_09_2026
+    blast_rule: "top hit only"
+    min_occ: 5
+    min_len: 18
+    files:
+      read_counts: 1_aggregate_report/pipeline_read_counts_report.tsv
+      dataset_summary: 1_aggregate_report/dataset_summary_report.tsv
+      cascade: 5_pipeline_summary/pipeline_report_cascade_data_04_09_2026.tsv
+      taxonomy_dir: 7_taxonomy_plots/underlying_tables   # <dataset>_combined_<Rank>_summary.tsv
+      rfam_breakdown: 3_rfam/RFAM_combined_biotype_breakdown.tsv
+      rfam_breakdown_norrna: 3_rfam/RFAM_combined_biotype_breakdown_noRNA.tsv
+      rfam_hit_rate: 3_rfam/rfam_hit_rate_report.tsv
+      overlap: 4_mmseqs2_overlap/weighted_overlap_summary.tsv
+      core_log2fc_rpm: 6_kraken_abundance_plots/underlying_tables/log2fc_gut_RPM_total_04_09_2026_corrected.tsv
+      core_log2fc_relpct: 6_kraken_abundance_plots/underlying_tables/log2fc_gut_RelPct_core_04_09_2026_corrected.tsv
+      length_hist_dir: <dir holding <sample>_ge5_detected.hist, searched recursively>
+      length_hist_note: <optional text shown above the length plot, e.g. which run the histograms come from>

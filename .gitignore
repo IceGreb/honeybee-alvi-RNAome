@@ -17,3 +17,5 @@ workflow/transRNA_pipeline/samples.csv
 
 # OS clutter
 .DS_Store
+# transRNA explorer: local config holds real paths
+apps/transrna_explorer/config.yml
